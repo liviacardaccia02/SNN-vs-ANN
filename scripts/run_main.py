@@ -255,7 +255,7 @@ def _mean_sd(xs):
 
 def summarize(out_root: Path, grid: list[int]) -> dict:
     per_seed: dict = {}
-    for sd in sorted(out_root.glob('seed*')):
+    for sd in sorted(p for p in out_root.glob('seed*') if p.is_dir()):   # skip seedNN.log files
         seed = int(sd.name[4:])
         rows = {}
         for T in grid:
