@@ -55,6 +55,7 @@ from src.train_snn import train_snn_hybrid, train_snn_sg
 from src.trainer import TrainingResult, get_hardware_info
 
 SEP = '=' * 72
+ARMS = ('hybrid', 'sg')
 
 
 def parse_args():
@@ -67,6 +68,9 @@ def parse_args():
     p.add_argument('--sg-epochs', type=int, default=None)
     p.add_argument('--ft-epochs', type=int, default=None)
     p.add_argument('--batch-size', type=int, default=None)
+    p.add_argument('--ft-lr', type=float, default=None, help='hybrid fine-tuning LR (default cfg.train.snn_ft_lr)')
+    p.add_argument('--arms', nargs='+', choices=ARMS, default=list(ARMS),
+                   help='methods to run; follow-up runs one arm per --output-dir')
     p.add_argument('--no-gpu', action='store_true')
     p.add_argument('--quiet', action='store_true')
     p.add_argument('--smoke-test', action='store_true',
@@ -167,7 +171,7 @@ def run_ann(cfg, seed, out: Path, device, smoke, verbose) -> tuple[TrainingResul
     return res, a
 
 
-def run_T(cfg, seed, T, ann_res, ann_info, out: Path, device, smoke, verbose) -> dict:
+def run_T(cfg, seed, T, ann_res, ann_info, out: Path, device, smoke, verbose, arms=ARMS) -> dict:
     cfg_T = cfg_at_T(cfg, T)
     snn_loaders = make_dataloaders(cfg_T, experiment_seed=seed, representation='snn')
     ann_loaders = make_dataloaders(cfg_T, experiment_seed=seed, representation='ann')
@@ -178,7 +182,21 @@ def run_T(cfg, seed, T, ann_res, ann_info, out: Path, device, smoke, verbose) ->
     thr = ann_info['threshold_s']
     test = {T: snn_loaders['test']}        # trained at T, evaluated at T: no rescaling (T/T_train = 1)
     result = {'seed': seed, 'T': T, 'threshold_s': thr, 'ann_test_acc': ann_info['test_acc'],
-              'protocol_version': cfg.experiment.protocol_version}
+              'protocol_version': cfg.experiment.protocol_version,
+              'settings': {'sg_lr': cfg.train.snn_sg_lr, 'ft_lr': cfg.train.snn_ft_lr,
+                           'sg_epochs': cfg.train.snn_sg_epochs, 'ft_epochs': cfg.train.snn_ft_epochs,
+                           'patience': cfg.train.early_stop_patience, 'arms': list(arms)}}
+    if 'hybrid' in arms:
+        _run_hybrid(cfg, cfg_T, seed, T, ann_res, snn_loaders, ann_loaders, test, ckpt, thr, result, device, verbose)
+    if 'sg' in arms:
+        _run_sg(cfg_T, seed, T, snn_loaders, test, ckpt, thr, result, device, verbose)
+    print(f'\n  seed {seed} T={T}: threshold {thr:.4f} | ' + ' | '.join(
+        f'{a} {result[a]["test_acc"]:.4f}{" *" if result[a]["qualifies"] else ""}'
+        if result[a]['test_acc'] is not None else f'{a} gate_fail' for a in arms))
+    return result
+
+
+def _run_hybrid(cfg, cfg_T, seed, T, ann_res, snn_loaders, ann_loaders, test, ckpt, thr, result, device, verbose):
 
     # ---- Method B: hybrid ----
     print(f'\n--- seed {seed} | T={T} | Method B (convert seed ANN, fine-tune) ---')
@@ -206,6 +224,8 @@ def run_T(cfg, seed, T, ann_res, ann_info, out: Path, device, smoke, verbose) ->
         result['hybrid'] = {'status': 'gate_fail', 'test_acc': None, 'qualifies': False,
                             'conversion_fidelity': e.report.to_dict()}
 
+
+def _run_sg(cfg_T, seed, T, snn_loaders, test, ckpt, thr, result, device, verbose):
     # ---- Method A: direct SG ----
     print(f'\n--- seed {seed} | T={T} | Method A (direct surrogate gradient) ---')
     _peak_reset(device)
@@ -220,12 +240,6 @@ def run_T(cfg, seed, T, ann_res, ann_info, out: Path, device, smoke, verbose) ->
         'train_sample_timesteps_total': sg.train_sample_timesteps,
         'op_counts': ops[T], 'peak_gpu_mb': _peak_mb(device),
     }
-    h = result['hybrid']
-    print(f'\n  seed {seed} T={T}: threshold {thr:.4f} | '
-          f'SG {acc:.4f}{" *" if acc >= thr else ""} | '
-          f'hybrid {h["test_acc"]:.4f}{" *" if h["qualifies"] else ""}' if h['test_acc'] is not None
-          else f'\n  seed {seed} T={T}: SG {acc:.4f} | hybrid gate_fail')
-    return result
 
 
 # ---------------------------------------------------------------------------
@@ -254,8 +268,10 @@ def summarize(out_root: Path, grid: list[int]) -> dict:
         print('  no results yet')
         return {}
 
+    arms = [a for a in ARMS if any(a in r for rows in per_seed.values() for r in rows.values())]
+
     def min_T(rows, arm):
-        ok = [T for T in sorted(rows) if rows[T][arm]['qualifies']]
+        ok = [T for T in sorted(rows) if arm in rows[T] and rows[T][arm]['qualifies']]
         return ok[0] if ok else None
 
     summary = {'grid': grid, 'seeds': sorted(per_seed), 'per_seed': {}, 'per_T': {}}
@@ -263,7 +279,7 @@ def summarize(out_root: Path, grid: list[int]) -> dict:
         complete = all(T in rows for T in grid)
         summary['per_seed'][seed] = {
             'complete': complete,
-            'min_T_sg': min_T(rows, 'sg'), 'min_T_hybrid': min_T(rows, 'hybrid'),
+            **{f'min_T_{a}': min_T(rows, a) for a in arms},
             'threshold_s': next(iter(rows.values()))['threshold_s'],
         }
     for T in grid:
@@ -271,7 +287,7 @@ def summarize(out_root: Path, grid: list[int]) -> dict:
         if not rs:
             continue
         entry = {'n_seeds': len(rs)}
-        for arm in ('sg', 'hybrid'):
+        for arm in arms:
             accs = [r[arm]['test_acc'] for r in rs]
             ok = [r[arm] for r in rs if r[arm]['status'] == 'ok']
             entry[arm] = {
@@ -282,27 +298,26 @@ def summarize(out_root: Path, grid: list[int]) -> dict:
                 'train_sample_timesteps_mean': _mean_sd([o['train_sample_timesteps_total'] for o in ok])[0],
                 'n_gate_fail': sum(r[arm]['status'] == 'gate_fail' for r in rs),
             }
-        entry['paired_acc_diff_hybrid_minus_sg'] = _mean_sd(
-            [r['hybrid']['test_acc'] - r['sg']['test_acc'] for r in rs if r['hybrid']['test_acc'] is not None])
+        if len(arms) == 2:
+            entry['paired_acc_diff_hybrid_minus_sg'] = _mean_sd(
+                [r['hybrid']['test_acc'] - r['sg']['test_acc'] for r in rs if r['hybrid']['test_acc'] is not None])
         summary['per_T'][T] = entry
 
     print(f'\n{SEP}\n  SUMMARY ({len(per_seed)} seed(s); mean ± sd over seeds)\n{SEP}')
-    print(f'  {"T":>3} | {"SG acc":>15} q | {"hybrid acc":>15} q | {"SG SynOps":>11} {"hyb SynOps":>11} | '
-          f'{"E/E_ANN SG":>10} {"hyb":>5}')
+    def ms(v, pct=True):
+        m, s = v
+        return '—' if m is None else (f'{100*m:6.2f}±{100*s:4.2f}%' if pct else f'{m:,.0f}')
+    print('  T   | ' + ' | '.join(f'{a + " acc":>15} q {a + " SynOps":>13} {"E/E_ANN":>7}' for a in arms))
     for T, e in summary['per_T'].items():
-        def ms(v, pct=True):
-            m, s = v
-            return '—' if m is None else (f'{100*m:6.2f}±{100*s:4.2f}%' if pct else f'{m:,.0f}')
         n = e['n_seeds']
-        print(f'  {T:3d} | {ms(e["sg"]["acc_mean_sd"]):>15} {e["sg"]["n_qualify"]}/{n} | '
-              f'{ms(e["hybrid"]["acc_mean_sd"]):>15} {e["hybrid"]["n_qualify"]}/{n} | '
-              f'{ms(e["sg"]["synops_mean_sd"], False):>11} {ms(e["hybrid"]["synops_mean_sd"], False):>11} | '
-              f'{(e["sg"]["energy_ratio_mean_sd"][0] or 0):10.2f} {(e["hybrid"]["energy_ratio_mean_sd"][0] or 0):5.2f}')
+        print(f'  {T:3d} | ' + ' | '.join(
+            f'{ms(e[a]["acc_mean_sd"]):>15} {e[a]["n_qualify"]}/{n} {ms(e[a]["synops_mean_sd"], False):>13} '
+            f'{(e[a]["energy_ratio_mean_sd"][0] or 0):7.2f}' for a in arms))
     print('  q = seeds qualifying (acc >= that seed\'s ANN test acc - 2 pp)')
     print('\n  Primary outcome, smallest qualifying T per seed:')
     for seed, s in summary['per_seed'].items():
-        print(f'    seed {seed}: SG = {s["min_T_sg"]}   hybrid = {s["min_T_hybrid"]}'
-              f'{"" if s["complete"] else "   (incomplete: some T missing)"}')
+        print(f'    seed {seed}: ' + '   '.join(f'{a} = {s[f"min_T_{a}"]}' for a in arms) +
+              ('' if s['complete'] else '   (incomplete: some T missing)'))
     _json_dump(summary, out_root / 'summary.json')
     print(f'\n  summary saved: {out_root / "summary.json"}')
     return summary
@@ -317,6 +332,7 @@ def main():
     if args.ann_epochs:  cfg.train.ann_epochs = args.ann_epochs
     if args.sg_epochs:   cfg.train.snn_sg_epochs = args.sg_epochs
     if args.ft_epochs:   cfg.train.snn_ft_epochs = args.ft_epochs
+    if args.ft_lr:       cfg.train.snn_ft_lr = args.ft_lr
     if args.batch_size:
         cfg.train.ann_batch_size = cfg.train.snn_sg_batch_size = cfg.train.snn_ft_batch_size = args.batch_size
     if args.smoke_test:
@@ -337,10 +353,13 @@ def main():
     print(f'{SEP}\n  SNN-vs-ANN MAIN EXPERIMENT (P2) | protocol {cfg.experiment.protocol_version}\n{SEP}')
     print(f'  seeds {seeds} | T grid {grid} | ANN on mean over {cfg.train.ann_reference_bins} bins')
     print(f'  max epochs: ANN {cfg.train.ann_epochs}, SG {cfg.train.snn_sg_epochs}, '
-          f'FT {cfg.train.snn_ft_epochs} (patience {cfg.train.early_stop_patience})')
+          f'FT {cfg.train.snn_ft_epochs} (patience {cfg.train.early_stop_patience}) | '
+          f'LR SG {cfg.train.snn_sg_lr:g}, FT {cfg.train.snn_ft_lr:g} | arms {args.arms}')
     print(f'  device {hw["cuda_device"] if device.type == "cuda" else "CPU"} | output {out_root}')
     _json_dump({'hardware': hw, 'seeds': seeds, 'grid': grid, 'smoke_test': args.smoke_test,
-                'protocol_version': cfg.experiment.protocol_version}, out_root / f'run_info_{int(time.time())}.json')
+                'protocol_version': cfg.experiment.protocol_version, 'arms': args.arms,
+                'sg_lr': cfg.train.snn_sg_lr, 'ft_lr': cfg.train.snn_ft_lr,
+                'sg_epochs': cfg.train.snn_sg_epochs, 'ft_epochs': cfg.train.snn_ft_epochs}, out_root / f'run_info_{int(time.time())}.json')
 
     start = time.time()
     for seed in seeds:
@@ -355,7 +374,7 @@ def main():
                 continue
             tdir.mkdir(exist_ok=True)
             t0 = time.time()
-            res = run_T(cfg, seed, T, ann_res, ann_info, tdir, device, args.smoke_test, not args.quiet)
+            res = run_T(cfg, seed, T, ann_res, ann_info, tdir, device, args.smoke_test, not args.quiet, args.arms)
             res['wall_s'] = round(time.time() - t0, 3)
             _json_dump(res, tdir / 'result.json')
             print(f'  seed {seed} T={T} finished in {fmt_time(res["wall_s"])} '
