@@ -1,0 +1,174 @@
+{
+  "seed": 0,
+  "T": 6,
+  "threshold_s": 0.9525,
+  "ann_test_acc": 0.9725,
+  "protocol_version": "v2.2-draft",
+  "settings": {
+    "sg_lr": 0.001,
+    "ft_lr": 0.0001,
+    "sg_epochs": 30,
+    "ft_epochs": 60,
+    "patience": 7,
+    "arms": [
+      "hybrid"
+    ]
+  },
+  "hybrid": {
+    "status": "ok",
+    "test_acc": 0.9805,
+    "test_loss": 0.06311914057135581,
+    "qualifies": true,
+    "conversion_fidelity": {
+      "n_samples": 12000,
+      "T": 6,
+      "ann_acc": 0.9745,
+      "snn_acc": 0.89525,
+      "agreement": 0.8989166666666667,
+      "layer_rate_correlation": {
+        "lif1": 0.9646974812486255,
+        "lif2": 0.9024111182785024,
+        "lif3": 0.8670250324191544
+      },
+      "layer_mean_rate": {
+        "lif1": 0.11851473563725964,
+        "lif2": 0.048067560069744754,
+        "lif3": 0.07594878650872366
+      },
+      "layer_mean_target_rate": {
+        "lif1": 0.10587508806163322,
+        "lif2": 0.0495119683931478,
+        "lif3": 0.07557740719409009
+      },
+      "max_acc_drop": 0.02,
+      "min_agreement": 0.9,
+      "passed": false,
+      "reasons": [
+        "accuracy drop 0.0793 > 0.02",
+        "prediction agreement 0.8989 < 0.9"
+      ],
+      "chance": 0.1,
+      "sanity_fraction": 0.5,
+      "sanity_threshold": 0.53725,
+      "sanity_passed": true,
+      "gate_outcome": "sanity_pass"
+    },
+    "conversion_info": {
+      "method": "layerwise_norm_lif_data_fitted",
+      "thresholds": {
+        "lif1": 1.0,
+        "lif2": 1.0,
+        "lif3": 1.0
+      },
+      "lambdas": {
+        "conv1": 2.6598951506614625,
+        "conv2": 5.8608781862259,
+        "fc1": 17.56414972305298
+      },
+      "percentile": 99.0,
+      "input_map": "data_fitted",
+      "c": 0.82,
+      "k": 1.42,
+      "map_rmse": 0.07179147230955203,
+      "per_layer_map": {
+        "lif1": {
+          "c": 0.9,
+          "k": 1.6,
+          "rate_mse": 0.0033243473153561354
+        },
+        "lif2": {
+          "c": 0.55,
+          "k": 1.8,
+          "rate_mse": 0.005484768655151129
+        },
+        "lif3": {
+          "c": 0.8,
+          "k": 1.8,
+          "rate_mse": 0.008855982683598995
+        }
+      },
+      "refine_forward_sample_timesteps": 1075200,
+      "ann_reused": true,
+      "ann_input_scale": 0.25
+    },
+    "ft_training": {
+      "best_epoch": 26,
+      "best_val_acc": 0.982417,
+      "total_epochs": 33,
+      "total_updates": 12375,
+      "total_wall_s": 2416.337,
+      "early_stopped": true,
+      "train_sample_timesteps": 9504000,
+      "val_acc_per_epoch": [
+        0.9645,
+        0.970167,
+        0.97325,
+        0.975,
+        0.9755,
+        0.977667,
+        0.976,
+        0.976833,
+        0.976583,
+        0.979083,
+        0.97875,
+        0.97825,
+        0.979,
+        0.97875,
+        0.98,
+        0.979417,
+        0.979333,
+        0.981083,
+        0.980667,
+        0.980583,
+        0.981583,
+        0.981083,
+        0.981,
+        0.981917,
+        0.98,
+        0.982417,
+        0.981167,
+        0.982167,
+        0.98075,
+        0.981833,
+        0.982,
+        0.981833,
+        0.980833
+      ]
+    },
+    "train_sample_timesteps_total": 10944000,
+    "train_sample_timesteps_ann": 1440000,
+    "train_sample_timesteps_ft": 9504000,
+    "op_counts": {
+      "T": 6,
+      "n_samples": 10000,
+      "synops_ac": 15513561.4052,
+      "synops_ac_per_layer": {
+        "lif1": 14284301.0112,
+        "lif2": 1227654.912,
+        "lif3": 1605.482
+      },
+      "input_macs_event": 470760.3936,
+      "input_macs_dense": 3840000,
+      "input_nonzero_fraction": 0.1181416955017301,
+      "spikes_per_layer": {
+        "lif1": 25706.327,
+        "lif2": 4904.2451,
+        "lif3": 160.5482
+      },
+      "firing_rate_per_layer": {
+        "lif1": 0.11581930777825837,
+        "lif2": 0.044191943303056515,
+        "lif3": 0.10452356770833333
+      },
+      "neuron_updates": 334464,
+      "energy_pj_est": 16127703.075240001,
+      "dense_macs_equivalent": 39650304,
+      "ann_macs": 6608384,
+      "ann_energy_pj_est": 30398566.4,
+      "energy_ratio_snn_over_ann": 0.5305415677510371
+    },
+    "peak_gpu_mb": 1128.6,
+    "wall_s_ft": 2487.736
+  },
+  "wall_s": 2488.7
+}
