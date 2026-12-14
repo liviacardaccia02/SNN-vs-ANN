@@ -171,46 +171,50 @@
     {
       "arm": "hyb_lr1e-4_e60",
       "T": 6,
-      "n": 2,
+      "n": 3,
       "seeds": [
         0,
-        1
+        1,
+        2
       ],
-      "test_acc_mean": 0.9818,
-      "test_acc_sd": 0.0018384776310849781,
-      "main30_test_acc_mean": 0.9802,
-      "delta_pp_mean": 0.16000000000000458,
-      "delta_pp_sd": 0.05656854249491757,
-      "best_epoch_mean": 32,
+      "test_acc_mean": 0.9805666666666667,
+      "test_acc_sd": 0.002500666577801475,
+      "main30_test_acc_mean": 0.9794333333333333,
+      "delta_pp_mean": 0.11333333333333566,
+      "delta_pp_sd": 0.09018499505645944,
+      "best_epoch_mean": 28.333333333333332,
       "best_epochs": [
         26,
-        38
+        38,
+        21
       ],
       "n_best_after_old_cap": 1,
       "all_qualify": true,
-      "wall_min_mean": 47.6
+      "wall_min_mean": 51.96666666666667
     },
     {
       "arm": "hyb_lr1e-3_e60",
       "T": 6,
-      "n": 2,
+      "n": 3,
       "seeds": [
         0,
-        1
+        1,
+        2
       ],
-      "test_acc_mean": 0.9867,
-      "test_acc_sd": 0.0018384776310849781,
+      "test_acc_mean": 0.9865666666666667,
+      "test_acc_sd": 0.0013203534880225323,
       "main30_test_acc_mean": null,
       "delta_pp_mean": null,
       "delta_pp_sd": null,
-      "best_epoch_mean": 22,
+      "best_epoch_mean": 18.666666666666668,
       "best_epochs": [
         10,
-        34
+        34,
+        12
       ],
       "n_best_after_old_cap": 1,
       "all_qualify": true,
-      "wall_min_mean": 35.35
+      "wall_min_mean": 39.93333333333334
     },
     {
       "arm": "sg_lr1e-3_e60",
@@ -689,6 +693,24 @@
       "synops": 20552401.3364
     },
     {
+      "arm": "hyb_lr1e-4_e60",
+      "T": 6,
+      "seed": 2,
+      "lr": 0.0001,
+      "test_acc": 0.9781,
+      "qualifies": true,
+      "main30_test_acc": 0.9779,
+      "delta_vs_main30_pp": 0.019999999999997797,
+      "best_epoch": 21,
+      "epochs_run": 28,
+      "early_stopped": true,
+      "best_after_old_cap": false,
+      "best_val_acc": 0.982167,
+      "main30_best_epoch": 21,
+      "wall_min": 60.7,
+      "synops": 18725250.861
+    },
+    {
       "arm": "hyb_lr1e-3_e60",
       "T": 6,
       "seed": 0,
@@ -723,6 +745,24 @@
       "main30_best_epoch": null,
       "wall_min": 48.2,
       "synops": 21961499.602
+    },
+    {
+      "arm": "hyb_lr1e-3_e60",
+      "T": 6,
+      "seed": 2,
+      "lr": 0.001,
+      "test_acc": 0.9863,
+      "qualifies": true,
+      "main30_test_acc": null,
+      "delta_vs_main30_pp": null,
+      "best_epoch": 12,
+      "epochs_run": 19,
+      "early_stopped": true,
+      "best_after_old_cap": false,
+      "best_val_acc": 0.986333,
+      "main30_best_epoch": null,
+      "wall_min": 49.1,
+      "synops": 21906649.2404
     },
     {
       "arm": "sg_lr1e-3_e60",
@@ -782,10 +822,8 @@
   "missing": [
     "sg_lr1e-3_e60 T=12 seed 1",
     "sg_lr1e-3_e60 T=12 seed 2",
-    "hyb_lr1e-4_e60 T=6 seed 2",
     "hyb_lr1e-4_e60 T=12 seed 1",
     "hyb_lr1e-4_e60 T=12 seed 2",
-    "hyb_lr1e-3_e60 T=6 seed 2",
     "hyb_lr1e-3_e60 T=12 seed 1",
     "hyb_lr1e-3_e60 T=12 seed 2"
   ]
