@@ -1,0 +1,185 @@
+{
+  "seed": 1,
+  "T": 6,
+  "threshold_s": 0.9541999999999999,
+  "ann_test_acc": 0.9742,
+  "protocol_version": "v2.2-draft",
+  "settings": {
+    "sg_lr": 0.001,
+    "ft_lr": 0.0001,
+    "sg_epochs": 30,
+    "ft_epochs": 60,
+    "patience": 7,
+    "arms": [
+      "hybrid"
+    ]
+  },
+  "hybrid": {
+    "status": "ok",
+    "test_acc": 0.9831,
+    "test_loss": 0.05222465081363917,
+    "qualifies": true,
+    "conversion_fidelity": {
+      "n_samples": 12000,
+      "T": 6,
+      "ann_acc": 0.9758333333333333,
+      "snn_acc": 0.916,
+      "agreement": 0.9185833333333333,
+      "layer_rate_correlation": {
+        "lif1": 0.9580144927325731,
+        "lif2": 0.8859498920699038,
+        "lif3": 0.8603039621162982
+      },
+      "layer_mean_rate": {
+        "lif1": 0.14423916844059265,
+        "lif2": 0.063932382575418,
+        "lif3": 0.08874267784922267
+      },
+      "layer_mean_target_rate": {
+        "lif1": 0.1384662558093724,
+        "lif2": 0.0562807577460439,
+        "lif3": 0.0805966234023036
+      },
+      "max_acc_drop": 0.02,
+      "min_agreement": 0.9,
+      "passed": false,
+      "reasons": [
+        "accuracy drop 0.0598 > 0.02"
+      ],
+      "chance": 0.1,
+      "sanity_fraction": 0.5,
+      "sanity_threshold": 0.5379166666666667,
+      "sanity_passed": true,
+      "gate_outcome": "sanity_pass"
+    },
+    "conversion_info": {
+      "method": "layerwise_norm_lif_data_fitted",
+      "thresholds": {
+        "lif1": 1.0,
+        "lif2": 1.0,
+        "lif3": 1.0
+      },
+      "lambdas": {
+        "conv1": 2.2319870972633353,
+        "conv2": 5.200231623649604,
+        "fc1": 16.738160343170186
+      },
+      "percentile": 99.0,
+      "input_map": "data_fitted",
+      "c": 0.82,
+      "k": 1.42,
+      "map_rmse": 0.07179147230955203,
+      "per_layer_map": {
+        "lif1": {
+          "c": 0.9,
+          "k": 1.42,
+          "rate_mse": 0.004423445090651512
+        },
+        "lif2": {
+          "c": 0.6,
+          "k": 2.0,
+          "rate_mse": 0.007102248724550009
+        },
+        "lif3": {
+          "c": 0.9,
+          "k": 1.42,
+          "rate_mse": 0.011276409029960632
+        }
+      },
+      "refine_forward_sample_timesteps": 1075200,
+      "ann_reused": true,
+      "ann_input_scale": 0.25
+    },
+    "ft_training": {
+      "best_epoch": 38,
+      "best_val_acc": 0.984333,
+      "total_epochs": 45,
+      "total_updates": 16875,
+      "total_wall_s": 3157.452,
+      "early_stopped": true,
+      "train_sample_timesteps": 12960000,
+      "val_acc_per_epoch": [
+        0.966417,
+        0.96975,
+        0.970417,
+        0.975333,
+        0.975583,
+        0.97525,
+        0.974583,
+        0.97825,
+        0.975917,
+        0.97925,
+        0.9785,
+        0.98,
+        0.980583,
+        0.980833,
+        0.981667,
+        0.98,
+        0.982333,
+        0.981333,
+        0.9825,
+        0.981667,
+        0.982,
+        0.982583,
+        0.981333,
+        0.981333,
+        0.982417,
+        0.982333,
+        0.983167,
+        0.98225,
+        0.982333,
+        0.983,
+        0.98375,
+        0.983167,
+        0.983833,
+        0.983583,
+        0.98425,
+        0.983833,
+        0.983167,
+        0.984333,
+        0.98375,
+        0.983167,
+        0.984083,
+        0.984083,
+        0.983667,
+        0.98375,
+        0.983917
+      ]
+    },
+    "train_sample_timesteps_total": 14400000,
+    "train_sample_timesteps_ann": 1440000,
+    "train_sample_timesteps_ft": 12960000,
+    "op_counts": {
+      "T": 6,
+      "n_samples": 10000,
+      "synops_ac": 20552401.3364,
+      "synops_ac_per_layer": {
+        "lif1": 19063417.9264,
+        "lif2": 1487223.808,
+        "lif3": 1759.602
+      },
+      "input_macs_event": 470760.3936,
+      "input_macs_dense": 3840000,
+      "input_nonzero_fraction": 0.1181416955017301,
+      "spikes_per_layer": {
+        "lif1": 34193.9455,
+        "lif2": 6011.202,
+        "lif3": 175.9602
+      },
+      "firing_rate_per_layer": {
+        "lif1": 0.15406009182165514,
+        "lif2": 0.05416668468858132,
+        "lif3": 0.114557421875
+      },
+      "neuron_updates": 334464,
+      "energy_pj_est": 20662659.01332,
+      "dense_macs_equivalent": 39650304,
+      "ann_macs": 6608384,
+      "ann_energy_pj_est": 30398566.4,
+      "energy_ratio_snn_over_ann": 0.6797247850911812
+    },
+    "peak_gpu_mb": 1128.6,
+    "wall_s_ft": 3222.531
+  },
+  "wall_s": 3223.508
+}
